@@ -174,7 +174,7 @@ Speech bubble: always visible for active states, 30s timeout for idle/offline.
 All hook processing and DLC download in Rust (using `ureq` for HTTP). No Node.js, Python, or shell scripts at runtime. Build-time still needs Node.js (`npx tauri build`).
 
 ### Hooks must not block
-- Claude Code hooks: `"async": true`
+- Claude Code hooks: `"async": true`, `"shell": "bash"`
 - GitHub Copilot hooks: `"timeoutSec": 1`
 - `write-status` reads stdin (100ms timeout), writes file, calls `process::exit(0)` — total <100ms
 - GUI launch: handled by `sessionStart` hook via `Start-Process` (non-blocking), NOT inside the binary
@@ -212,6 +212,7 @@ WebView2 blocks `file://` URLs. Assets loaded via `load_asset` Tauri command →
 - **Hook blocking**: write-status must never block. No network calls, no spawning children. Write file → `process::exit(0)`
 - **Status file writes**: Always go through `write_status_file` (temp file + rename). Parallel tool calls fire concurrent hooks, and a plain `fs::write` lets readers see a half-written file. On Windows the rename reports `Remove` before `Modify(Name(To))`, so the watcher only treats a status file as closed if it is still missing after 300ms
 - **PowerShell `&`**: Waits for ALL child processes. NEVER spawn GUI from inside `& binary.exe`
+- **Claude Code hooks pin `"shell": "bash"`**: they call the extension-less `~/.claude/pet-data/bin/claude-status-pet`, which only Git Bash can run. When Claude Code cannot find Git Bash (seen in a `claude -p` started from another session's Bash tool) it falls back to PowerShell, which hands the file to Windows and pops an "open with" dialog on every hook event; with the pin those hooks fail quietly instead. Claude Code hooks have no per-OS command, unlike the Copilot and VS Code hooks that call the `.exe` from PowerShell
 - **toolArgs type**: Must be `Option<Value>` not `Option<String>` (Copilot sends both formats)
 - **UTF-8 safety**: All `truncate()` must use `is_char_boundary()`. stdin reader uses `Vec<u8>` not `char` cast
 - **Debug logging**: Disabled by default. Set env var `PET_DEBUG=1` to enable. Logs to `pet-debug.log`
