@@ -105,6 +105,22 @@ Create `<pack-dir>/character.json`:
 
   - `ms` is how long it plays. Every other key is a pose: `seated` is used while the desk scene has the character at the desk, `standing` otherwise. An emote without a picture for the current pose makes the pet hop instead. Each pose is a list; one picture is picked at random.
   - Names the `/emote` skill sends: cheer, wave, nod, sorry, surprised, blush, puzzled, thanks.
+- Optional `"avatar"` draws the resting states and emotes live from separate layers (breathing, blinking, swaying hair, eyes following the mouse) instead of showing one picture per state. It needs WebGL2 and a character cut into layers with joints, so it is meant for packs made by a tool, not by hand:
+
+  ```json
+  "avatar": {
+    "picture": 1254,
+    "view": [-30, -60, 1314, 1340],
+    "poses": {
+      "standing": { "file": "my-pet/avatar/standing", "states": { "idle": "idle", "waiting": "waiting" }, "emotes": { "nod": "nod" } },
+      "seated":   { "file": "my-pet/avatar/seated",   "states": { "editing": "typing" },                  "emotes": { "cheer": "cheer" } }
+    }
+  }
+  ```
+
+  - `picture` is the side of the square pictures the layers were cut from; `view` (x, y, width, height in the same pixels) is the part that is drawn, larger than the picture to leave room for moving hair.
+  - Each pose has a `<file>.webp` with all layers on one sheet and a `<file>.json` with where they belong, the joints and the motions. `states` and `emotes` translate the pet's names into the figure's own.
+  - `states`, `scene` and `emotes` of the pack are still required: the pictures are shown while the figure loads, during the desk transition, for states the figure lacks, and where WebGL2 is missing.
 
 ## Step 4: Verify
 

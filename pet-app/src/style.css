@@ -132,6 +132,12 @@ body:not(.placed) {
   position: relative;
 }
 
+/* Placed and sized by avatar/AvatarStage.js; clicks go to the sprite wrapper below */
+#avatar-canvas {
+  position: absolute;
+  pointer-events: none;
+}
+
 /* Stacked over the sprite: the previous frame fading out, then the desk. The holder fades the
    desk out while the desk layer itself may still be finishing its slide. */
 #fade-layer, #desk-holder, #desk-layer {
@@ -300,7 +306,7 @@ body:not(.placed) {
   60% { transform: translateY(0) scale(0.97); }
 }
 
-.anim-emote #sprite-wrapper, .anim-emote #ascii-art {
+.anim-emote #sprite-wrapper, .anim-emote #avatar-canvas, .anim-emote #ascii-art {
   animation: emote-hop 0.5s ease-out 3;
 }
 

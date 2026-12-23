@@ -4,6 +4,9 @@
   const listeners = {};
   const monitor = { workArea: { position: { x: 0, y: 0 }, size: { width: 4000, height: 4000 } }, scaleFactor: 1 };
   const resolved = (value) => Promise.resolve(value);
+  // Far away until the mouse moves over the page
+  const cursor = { x: 1e6, y: 1e6 };
+  document.addEventListener('mousemove', (e) => Object.assign(cursor, { x: e.clientX * devicePixelRatio, y: e.clientY * devicePixelRatio }));
   const fakeWindow = {
     startDragging: () => { window.petDebug.log('startDragging (drag detected)'); return resolved(); },
     setAlwaysOnTop: () => resolved(),
@@ -54,6 +57,7 @@
       getCurrentWindow: () => fakeWindow,
       primaryMonitor: () => resolved(monitor),
       availableMonitors: () => resolved([monitor]),
+      cursorPosition: () => resolved({ ...cursor }),
       LogicalSize: Size,
     },
     dpi: { LogicalSize: Size, PhysicalPosition: Position },

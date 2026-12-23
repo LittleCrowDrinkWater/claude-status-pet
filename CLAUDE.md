@@ -58,6 +58,8 @@ claude-status-pet/
 │   │   ├── style.css
 │   │   ├── app.js           # Character rendering, status updates, 2-level right-click menu
 │   │   ├── scene.js         # Pack desk scene: desk layer slides in, sit-down frames play forwards or backwards
+│   │   ├── avatar-layer.js  # Packs with an "avatar" block: swaps the sprite for a live-drawn figure and back
+│   │   ├── avatar/          # The figure itself (ES modules, WebGL2): AvatarStage is the entry, PoseFigure one pose
 │   ├── debug/               # Debug page: the frontend in a plain browser with a status and emote panel
 │   └── src-tauri/           # Rust backend
 │       ├── src/
@@ -145,6 +147,7 @@ Characters defined by `character.json` files:
 - **DLC**: `~/.claude/pet-data/assets/{mona,kuromi,gopher,fluent-emoji,...}/character.json` (downloaded by `download_dlc` Rust command using `ureq` HTTP client)
 - **Custom**: `~/.claude/pet-data/characters/*/character.json` (user-installed packs)
 - A pack may carry an `emotes` block (docs/CUSTOM-CHARACTERS.md). The GUI records the shown character in `~/.claude/pet-data/config.json` (`set_character`) so the `emotes` CLI can read that pack.
+- A pack may carry an `avatar` block (docs/CUSTOM-CHARACTERS.md). `avatar-layer.js` then draws resting states and emotes on a canvas over the sprite; the desk transition in `scene.js` still plays pictures, and every handover between the two is a 110ms fade. The pet runs all day, so `FrameClock` draws 60 frames a second only while something moves on purpose, 30 at rest and 15 asleep; check processor use after touching the drawing code.
 
 DLC download is async (`spawn_blocking`) with 30s HTTP timeout per file. Auto-downloads missing DLC on startup if selected character requires it.
 
@@ -238,7 +241,7 @@ cargo clippy --all-targets -- -D warnings
 
 CI runs all three on Ubuntu, Windows and macOS; any rustfmt diff or clippy warning fails the build.
 
-Frontend, without rebuilding the app: `node pet-app/debug/serve.mjs` serves http://localhost:1421/ with the real `app.js` and `scene.js`, a stand-in for the Tauri API (`debug/shim.js`) and a panel that sends the same status and emote events the backend does. Packs come from `~/.claude/pet-data`; the page has its own localStorage.
+Frontend, without rebuilding the app: `node pet-app/debug/serve.mjs` serves http://localhost:1421/ with the real `app.js`, `scene.js` and `avatar-layer.js`, a stand-in for the Tauri API (`debug/shim.js`) and a panel that sends the same status and emote events the backend does. Packs come from `~/.claude/pet-data`; the page has its own localStorage.
 
 ## Releasing
 

@@ -148,6 +148,8 @@ function registerCharacter(id, jsonStr) {
   else delete CHARACTER_SCENES[id];
   if (config.motion === 'none') STATIC_MOTION_PACKS.add(id);
   else STATIC_MOTION_PACKS.delete(id);
+  if (config.avatar) CHARACTER_AVATARS[id] = config.avatar;
+  else delete CHARACTER_AVATARS[id];
   if (config.emotes) CHARACTER_EMOTES[id] = config.emotes;
   else delete CHARACTER_EMOTES[id];
 }
@@ -430,7 +432,7 @@ function playStateAnimation(state) {
   // A quick second change would otherwise let an older timer apply the previous state's animation
   clearTimeout(stateAnimTimeout);
   const deskHandled = playDeskScene(state);
-  if (groupChanged && !deskHandled) {
+  if (groupChanged && !deskHandled && !avatarShown) {
     container.className = 'anim-appear';
     appearUntil = Date.now() + APPEAR_MS;
   }
@@ -450,6 +452,11 @@ function renderCharacter(state, instant = false) {
   spriteKey = key;
   if (GIF_MODES[mode]) {
     showImage();
+    if (avatarDraws(state)) {
+      showAvatar(state);
+      return;
+    }
+    hideAvatar();
     const map = GIF_MODES[mode];
     setImage(pickRandom(map[state] || map.idle), instant);
   } else {
@@ -813,8 +820,10 @@ async function selectChar(newMode) {
   spriteKey = '';
 
   // Show the character immediately with whatever is available
+  dropAvatar();
   updateStatus({ state: currentState, detail: statusText.textContent });
   syncDeskScene(currentState);
+  syncAvatar();
 
   // Preload remaining assets in the background
   if (GIF_MODES[mode] && hasExternalAssets) {
@@ -1155,7 +1164,9 @@ function playEmote(name, say = '', ms = 0, waitedMs = 0) {
   const token = { name, until: Date.now() + duration };
   emoteActive = token;
   const src = emoteSprite(name);
-  if (src) {
+  if (playAvatarEmote(name, duration)) {
+    // The figure goes back to its state by itself
+  } else if (src && !avatarShown) {
     const apply = () => (sceneIsSeated() ? crossfadeSprite(() => showEmoteImage(src)) : showEmoteImage(src));
     if (assetCache[src] || !hasExternalAssets) apply();
     else loadAsset(src).then(() => { if (emoteActive === token && assetCache[src]) apply(); });
@@ -1327,6 +1338,8 @@ async function loadAsset(path) {
 
 // Preload only the active mode's assets
 async function preloadAssets() {
+  // A layered figure replaces the pictures; they load on demand if it fails
+  if (CHARACTER_AVATARS[mode]) return;
   let paths = [];
   if (GIF_MODES[mode]) {
     for (const gifs of Object.values(GIF_MODES[mode])) for (const g of gifs) paths.push(g);
@@ -1405,6 +1418,7 @@ async function preloadAssets() {
   // The sprite maps were still the bundled defaults when the first status arrived
   spriteKey = '';
   syncDeskScene(currentState);
+  syncAvatar();
   if (aggregateMode) {
     // Character packs finished loading after the first aggregate render; draw again with them
     rerenderAggregate();

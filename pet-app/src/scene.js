@@ -73,8 +73,12 @@ function sceneIsSeated() {
 /** Runs apply, which puts the new picture on the sprite, while the old picture fades out above it. */
 function crossfadeSprite(apply) {
   if (frameFadeAnimation) frameFadeAnimation.cancel();
-  fadeLayer.src = imgEl.src;
+  const fromAvatar = avatarShown;
+  const before = imgEl.src;
   apply();
+  // The avatar canvas fades by itself
+  if (fromAvatar || avatarShown) return;
+  fadeLayer.src = before;
   frameFadeAnimation = fadeLayer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: sceneMs(CROSSFADE_MS), easing: CROSSFADE_EASING });
 }
 
@@ -85,6 +89,7 @@ function showSceneFrame(index) {
     imgEl.style.opacity = '1';
     currentImgSrc = requestedImgSrc = src;
     spriteKey = '';
+    hideAvatar();
   });
 }
 
@@ -132,6 +137,8 @@ function arriveAtDesk() {
 }
 
 function slideDeskIn() {
+  // The first sit-down frame shows her idle; coming from another state she gets there during the slide
+  if (avatarShown) avatarStage.hurryTo('idle');
   if (!deskAnimation) createDeskAnimation();
   const overlapAt = deskAnimation.effect.getTiming().duration * DESK_OVERLAP;
   if (deskAnimation.currentTime >= overlapAt) {

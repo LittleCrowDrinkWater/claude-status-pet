@@ -620,6 +620,7 @@ fn load_asset(assets_dir: tauri::State<'_, Option<PathBuf>>, path: String) -> Op
         Some("svg") => "image/svg+xml",
         Some("gif") => "image/gif",
         Some("png") => "image/png",
+        Some("webp") => "image/webp",
         _ => "application/octet-stream",
     };
     let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
