@@ -13,7 +13,6 @@
     setSize: () => resolved(),
     setPosition: () => resolved(),
     onMoved: () => resolved(() => {}),
-    currentMonitor: () => resolved(monitor),
     outerPosition: () => resolved({ x: 0, y: 0 }),
     outerSize: () => resolved({ width: 200, height: 240 }),
     close: () => window.petDebug.log('window.close() requested'),
@@ -56,6 +55,7 @@
     window: {
       getCurrentWindow: () => fakeWindow,
       primaryMonitor: () => resolved(monitor),
+      currentMonitor: () => resolved(monitor),
       availableMonitors: () => resolved([monitor]),
       cursorPosition: () => resolved({ ...cursor }),
       LogicalSize: Size,

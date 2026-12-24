@@ -265,6 +265,8 @@ let appliedWindowScale = 1;
 
 // ── Window placement: bottom-right of the primary work area, or wherever the user last dropped it ──
 const WINDOW_MARGIN = 16;
+// Windows rearranges the monitors in several steps
+const SCREEN_SETTLE_MS = 500;
 
 function isPointInArea(point, area) {
   return point.x >= area.position.x && point.x < area.position.x + area.size.width
@@ -273,7 +275,7 @@ function isPointInArea(point, area) {
 
 async function keepWindowOnScreen() {
   const win = window.__TAURI__.window.getCurrentWindow();
-  const monitor = await win.currentMonitor();
+  const monitor = await window.__TAURI__.window.currentMonitor();
   if (!monitor) return;
   const area = monitor.workArea;
   const position = await win.outerPosition();
@@ -285,9 +287,30 @@ async function keepWindowOnScreen() {
   }
 }
 
+async function monitorLayout() {
+  const monitors = await window.__TAURI__.window.availableMonitors();
+  return JSON.stringify(monitors.map(m => m.workArea));
+}
+
+/** Brings the pet back when a new resolution or an unplugged monitor leaves part of it off screen. */
+async function watchMonitors() {
+  let layout = await monitorLayout();
+  let settleTimer = null;
+  screen.addEventListener('change', () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(async () => {
+      const current = await monitorLayout();
+      // Dragging the pet to another monitor changes the screen as well and must not move it
+      if (current === layout) return;
+      layout = current;
+      await keepWindowOnScreen();
+    }, SCREEN_SETTLE_MS);
+  });
+}
+
 async function moveToDefaultCorner() {
   const win = window.__TAURI__.window.getCurrentWindow();
-  const monitor = (await window.__TAURI__.window.primaryMonitor()) || (await win.currentMonitor());
+  const monitor = (await window.__TAURI__.window.primaryMonitor()) || (await window.__TAURI__.window.currentMonitor());
   const area = monitor.workArea;
   // Size from the scale setting, not outerSize(): applyConfig's resize may still be in flight
   const width = Math.round(200 * petScale * monitor.scaleFactor);
@@ -1240,6 +1263,7 @@ function recordCharacter() {
 if (window.__TAURI__) {
   const revealPet = () => document.body.classList.add('placed');
   placeWindow().finally(revealPet);
+  watchMonitors().catch(() => {});
   // Never leave the pet invisible if placement hangs on a monitor query
   setTimeout(revealPet, 3000);
   // Another topmost window (task manager, a player's mini window) can cover the pet. Re-assert when
