@@ -80,8 +80,8 @@ export class AvatarRenderer {
     return new PartBatch(this.gl, sheet);
   }
 
-  /** flash whitens the whole silhouette, 0 to 1. */
-  draw(batch, pieces, model, flash = 0) {
+  /** view is the part of the picture that fills the canvas; the white edge keeps its width whatever the view. flash whitens the whole silhouette, 0 to 1. */
+  draw(batch, pieces, model, view = this.view, flash = 0) {
     const { gl, canvas } = this;
     if (gl.isContextLost()) return;
     const figure = pieces.filter(({ loose }) => !loose);
@@ -93,7 +93,7 @@ export class AvatarRenderer {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(this.part.program);
-    gl.uniform4f(this.part.view, ...this.view);
+    gl.uniform4f(this.part.view, ...view);
     batch.draw(0, figure.length);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.clear(gl.COLOR_BUFFER_BIT);

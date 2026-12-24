@@ -119,6 +119,7 @@ Create `<pack-dir>/character.json`:
   ```
 
   - `picture` is the side of the square pictures the layers were cut from; `view` (x, y, width, height in the same pixels) is the part that is drawn, larger than the picture to leave room for moving hair.
+  - A pose may have a `view` of its own, for a figure that was drawn at another size than in the other pose.
   - Each pose has a `<file>.webp` with all layers on one sheet and a `<file>.json` with where they belong, the joints and the motions. `states` and `emotes` translate the pet's names into the figure's own.
   - `states`, `scene` and `emotes` of the pack are still required: the pictures are shown while the figure loads, during the desk transition, for states the figure lacks, and where WebGL2 is missing.
 

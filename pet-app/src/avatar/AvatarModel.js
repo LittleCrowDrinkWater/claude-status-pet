@@ -6,6 +6,7 @@ import { SecondOrder } from './SecondOrder.js';
 
 const STEP = 1 / 120;
 const FADE_SECONDS = 0.12;
+const PENDANT_SWING = 1.1;
 const SIDES = ['left', 'right'];
 // In head radii: where the turn starts to fade and where nothing of it is left.
 const HEAD_EDGE = [1.05, 1.9];
@@ -26,6 +27,7 @@ export class AvatarModel {
     this.chains = Object.fromEntries(Object.entries(rig.hanging).map(([name, { roots, ...feel }]) => [
       name, roots.map((root, i) => ({ root, chain: new HangingChain({ ...feel, frequency: feel.frequency * (1 + 0.07 * ((i * 2) % 3)) }), seed: i * 1.7 })),
     ]));
+    this.pendants = Object.fromEntries(Object.entries(rig.pendants ?? {}).map(([name, { root, reach = 0, on }]) => [name, { root, reach, on, lag: new SecondOrder(1.9, 0.16), angle: 0 }]));
     this.ahoge = { angle: new SecondOrder(2.3, 0.3), x: new SecondOrder(2.3, 0.3), y: new SecondOrder(2.8, 0.35) };
   }
 
@@ -87,6 +89,10 @@ export class AvatarModel {
         chain.step(at(name, i, 0), at(name, i, 1), wind, seconds);
       });
     }
+    for (const [name, pendant] of Object.entries(this.pendants)) {
+      const hook = at(name, 0, 0);
+      if (pendant.reach) pendant.angle = clamp((hook - pendant.lag.step(hook, seconds)) * PENDANT_SWING, -pendant.reach, pendant.reach);
+    }
     const [tipX, tipY] = [at('crown', 0, 0), at('crown', 0, 1)];
     const lean = pose.headTilt - pose.bodyTilt * 0.7;
     this.ahogeBend = (this.ahoge.angle.step(lean, seconds) - lean) * 0.9
@@ -96,6 +102,7 @@ export class AvatarModel {
   /** The first pose is a picture at rest: hair must not swing into it from somewhere else. */
   hangStill(pose) {
     for (const [name, group] of Object.entries(this.chains)) group.forEach(({ chain }, i) => chain.rest(...this.nextAnchors[name][i]));
+    for (const [name, { lag }] of Object.entries(this.pendants)) [[lag.value]] = this.nextAnchors[name];
     [this.ahoge.x.value, this.ahoge.y.value] = this.nextAnchors.crown[0];
     this.ahoge.angle.value = pose.headTilt - pose.bodyTilt * 0.7;
   }
@@ -106,7 +113,8 @@ export class AvatarModel {
       return [toX - x, toY - y];
     };
     const groups = Object.entries(this.chains).map(([name, group]) => [name, group.map(({ root }) => moved(root, this[`root_${name}`]))]);
-    return { ...Object.fromEntries(groups), crown: [moved(this.rig.head.ahoge.root, this.place_head)] };
+    const hooks = Object.entries(this.pendants).map(([name, pendant]) => [name, [moved(pendant.root, () => this.hookOf(pendant))]]);
+    return { ...Object.fromEntries(groups), ...Object.fromEntries(hooks), crown: [moved(this.rig.head.ahoge.root, this.place_head)] };
   }
 
   root_hair(x, y) {
@@ -155,6 +163,10 @@ export class AvatarModel {
       this.hover(mesh, this.floats[piece]);
       return;
     }
+    if (set === 'pendant') {
+      this.dangle(mesh, this.pendants[piece]);
+      return;
+    }
     if (piece) {
       this.hands[set].deform(mesh, piece);
       return;
@@ -177,6 +189,23 @@ export class AvatarModel {
     const last = rest.length - 2;
     const middle = [(rest[0] + rest[last]) / 2, (rest[1] + rest[last + 1]) / 2];
     const place = Affine.shift(x - middle[0], y - middle[1]).then(Affine.around(middle, turn, scale));
+    for (let i = 0; i < rest.length; i += 2) positions.set(place.apply(rest[i], rest[i + 1]), i);
+  }
+
+  /** Where the hook of an ornament is now: on the head, or on another ornament that carries it. */
+  hookOf({ root, on }) {
+    return on ? this.placeOrnament(this.pendants[on]).apply(...root) : this.place_headwear(...root);
+  }
+
+  /** An ornament keeps its shape. With a reach it hangs straight down and swings when the head moves, without one it sits fast on the head. */
+  placeOrnament(ornament) {
+    const { root, reach, angle } = ornament;
+    const [hookX, hookY] = this.hookOf(ornament);
+    return Affine.shift(hookX - root[0], hookY - root[1]).then(Affine.around(root, reach ? angle : this.head.angle));
+  }
+
+  dangle({ rest, positions }, ornament) {
+    const place = this.placeOrnament(ornament);
     for (let i = 0; i < rest.length; i += 2) positions.set(place.apply(rest[i], rest[i + 1]), i);
   }
 

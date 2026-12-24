@@ -9,8 +9,8 @@ const FINE = 14;
 
 /** One drawn pose of the character, standing or seated: its parts, clothes and movements. */
 export class PoseFigure {
-  constructor(id, { rig, wardrobe, motions, parts, wear }, { states, emotes }) {
-    Object.assign(this, { id, rig, script: motions, parts, states, emotes });
+  constructor(id, { rig, wardrobe, motions, parts, wear }, { states, emotes, view }) {
+    Object.assign(this, { id, rig, script: motions, parts, states, emotes, view });
     this.wardrobe = new Wardrobe(wardrobe);
     for (const item of wear) this.wardrobe.wear(item);
     this.bending = new Set([...wardrobe.body, ...Object.values(wardrobe.items).flatMap((item) => item.pieces)]
@@ -48,6 +48,6 @@ export class PoseFigure {
   draw(renderer, seconds) {
     this.model.update(this.player.step(seconds), seconds);
     const { eyes, hands, face, gaze, page, floats } = this.model.pose;
-    renderer.draw(this.batch, this.wardrobe.pieces({ front: this.model.front, eyes, hands, face, gaze, page, floats }), this.model);
+    renderer.draw(this.batch, this.wardrobe.pieces({ front: this.model.front, eyes, hands, face, gaze, page, floats }), this.model, this.view);
   }
 }
