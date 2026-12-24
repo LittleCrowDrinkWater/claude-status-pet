@@ -36,6 +36,10 @@ function sceneAssetPaths(scene) {
   return [scene.desk, ...scene.sit_down.frames, ...(scene.open_laptop?.frames || [])];
 }
 
+function sceneLoaded(scene) {
+  return sceneAssetPaths(scene).every(path => assetCache[path]);
+}
+
 function loadSceneAssets(scene) {
   return Promise.all(sceneAssetPaths(scene).map(path => loadAsset(path)));
 }
@@ -233,7 +237,7 @@ function playDeskScene(state) {
       const standing = scenePos === 0 && !deskAnimation;
       if (standing) sceneFrames = framesFor(scene, state);
       // Without the frames loaded there is nothing to play; jump straight to sitting
-      if (standing && !sceneAssetPaths(scene).every(path => assetCache[path])) {
+      if (standing && !sceneLoaded(scene)) {
         scenePos = sceneSeatedPos();
         loadSceneAssets(scene);
         return true;
@@ -245,6 +249,11 @@ function playDeskScene(state) {
   if (sceneWantSeated && !sceneLeaveTimer) {
     sceneLeaveTimer = setTimeout(() => {
       sceneLeaveTimer = null;
+      // Right after the start the frames may still be loading; stand up without them
+      if (!sceneLoaded(scene)) {
+        syncDeskScene(currentState);
+        return;
+      }
       sceneWantSeated = false;
       runScene();
     }, Math.max(0, seatedAt + MIN_SEATED_MS - Date.now()));
